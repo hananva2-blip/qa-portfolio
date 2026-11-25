@@ -34,5 +34,10 @@ def ask(question):
         system=SYSTEM,
         messages=[{"role": "user", "content": question}],
     )
-    text = next(block.text for block in response.content if block.type == "text")
-    return json.loads(text)
+    text = "".join(block.text for block in response.content if block.type == "text").strip()
+    # Models sometimes wrap JSON in a ```json fence even when told not to
+    text = text.removeprefix("```json").removeprefix("```").removesuffix("```").strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        raise AssertionError(f"The bot did not reply with JSON: {text!r}") from None
